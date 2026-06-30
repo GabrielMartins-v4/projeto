@@ -402,10 +402,20 @@
     }
   }
 
+  // ============================================================
+  // CONFIGURAÇÃO DO BACKEND (Google Apps Script + Google Sheets)
+  // ------------------------------------------------------------
+  // Substitua a linha abaixo pela URL do seu Apps Script publicado
+  // como "App da Web". Veja instruções completas no arquivo
+  // Code.gs que acompanha este convite.
+  // ============================================================
+  const RSVP_ENDPOINT = 'https://script.google.com/macros/s/AKfycbyaYu2AFHvwyvi-ZHyS25_5qF7Tm-IZ8CCFIvLFZLt0uwrxevwY-AKyh6tvwvLz-gR6/exec';
+
   function confirmRsvp() {
     const nameInput = document.getElementById('rsvp-name');
     const name = nameInput.value.trim();
     const msg = document.getElementById('rsvp-msg');
+    const confirmBtn = document.querySelector('.confirm-btn');
 
     msg.classList.remove('success', 'error');
 
@@ -420,33 +430,33 @@
       return;
     }
 
-    // ============================================================
-    // PONTO DE INTEGRAÇÃO COM BACKEND
-    // ------------------------------------------------------------
-    // Aqui é onde a confirmação deveria ser enviada para um lugar
-    // persistente (Google Sheets, Supabase, webhook do N8N, etc.)
-    // Por enquanto, a resposta fica só nesta sessão do navegador
-    // (não é salva em lugar nenhum). Exemplo de como conectar
-    // depois via webhook do N8N:
-    //
-    // fetch('https://SEU-WEBHOOK-N8N/rsvp', {
-    //   method: 'POST',
-    //   headers: { 'Content-Type': 'application/json' },
-    //   body: JSON.stringify({ nome: name, presenca: chosen, data: new Date().toISOString() })
-    // });
-    // ============================================================
+    confirmBtn.disabled = true;
+    confirmBtn.style.opacity = '0.6';
+    msg.textContent = 'enviando...';
 
-    msg.classList.add('success');
-    msg.textContent = chosen === 'yes'
-      ? name + ', confirmado! até dia 02/08 ❀'
-      : 'obrigada por avisar, ' + name + '!';
+    fetch(RSVP_ENDPOINT, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ nome: name, presenca: chosen })
+    })
+      .then(function () {
+        msg.classList.add('success');
+        msg.textContent = chosen === 'yes'
+          ? name + ', confirmado! até dia 02/08 ❀'
+          : 'obrigada por avisar, ' + name + '!';
 
-    nameInput.disabled = true;
-    document.getElementById('btn-yes').disabled = true;
-    document.getElementById('btn-no').disabled = true;
-    document.querySelector('.confirm-btn').disabled = true;
-    document.querySelector('.confirm-btn').style.opacity = '0.6';
-    document.querySelector('.confirm-btn').style.cursor = 'default';
+        nameInput.disabled = true;
+        document.getElementById('btn-yes').disabled = true;
+        document.getElementById('btn-no').disabled = true;
+        confirmBtn.style.cursor = 'default';
+      })
+      .catch(function () {
+        msg.classList.add('error');
+        msg.textContent = 'não consegui enviar, tenta de novo em alguns segundos';
+        confirmBtn.disabled = false;
+        confirmBtn.style.opacity = '1';
+      });
   }
 </script>
 
